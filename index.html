@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FocusFlow</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23cf3a20'/%3E%3Cpath d='M12 5a7 7 0 0 1 3.500 13' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    // Runs before first paint so the page never flashes the wrong theme.
+    {
+      let theme;
+      try { theme = JSON.parse(localStorage.getItem('focusflow')).theme; } catch {}
+      document.documentElement.dataset.theme =
+        theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section class="stage" id="stage" aria-label="Timer">
+    <header>
+      <span class="brand">FocusFlow</span>
+      <div class="modes" id="modes" role="group" aria-label="Session type">
+        <button type="button" data-mode="focus">Focus</button>
+        <button type="button" data-mode="short">Short break</button>
+        <button type="button" data-mode="long">Long break</button>
+      </div>
+      <button class="view" id="view" type="button" hidden></button>
+    </header>
+
+    <div class="face">
+      <div class="now">
+        <button class="check" id="now-done" type="button" aria-label="Mark this task done">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 12.500 3.500 3.500L17 9"/></svg>
+        </button>
+        <h1 id="now-title"></h1>
+      </div>
+
+      <div class="dial" id="dial">
+        <input class="visually-hidden" id="minutes" type="range" min="1" max="60" aria-label="Session length in minutes">
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 400 400" aria-hidden="true">
+            <g id="scale"></g>
+            <circle class="track" cx="200" cy="200" r="132"/>
+            <circle class="arc" id="arc" cx="200" cy="200" r="132" pathLength="60"/>
+            <g class="knob" id="knob">
+              <circle cx="200" cy="68" r="25"/>
+              <path d="M195 60v16M205 60v16"/>
+            </g>
+          </svg>
+        </div>
+        <div class="readout">
+          <span class="clock" id="clock" role="timer"></span>
+          <span id="status"></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="start" id="start" type="button"></button>
+        <div class="paused" id="paused">
+          <button class="quiet" id="finish" type="button"></button>
+          <button class="quiet" id="reset" type="button">Start over</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="add park">
+      <input type="text" maxlength="200" placeholder="Jot it down for later" aria-label="Save a task for later" autocomplete="off" enterkeyhint="done" required>
+      <button type="submit">Save</button>
+    </form>
+
+    <p class="drop-hint" aria-hidden="true">Drop here to focus on it</p>
+  </section>
+
+  <main id="plan">
+    <section aria-labelledby="day">
+      <header>
+        <div>
+          <h2 class="day" id="day"></h2>
+          <p class="muted" id="count"></p>
+        </div>
+        <button class="icon-button" id="theme" type="button" aria-label="Dark theme">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19"/></svg>
+        </button>
+      </header>
+      <form class="add">
+        <input id="new-task" type="text" maxlength="200" placeholder="What needs doing?" aria-label="New task" autocomplete="off" enterkeyhint="done" required>
+        <button type="submit">Add</button>
+      </form>
+      <ul id="list"></ul>
+      <button class="clear" id="clear" type="button">Clear finished tasks</button>
+    </section>
+
+    <section class="week" aria-labelledby="today">
+      <h2 id="today"></h2>
+      <p class="muted" id="total"></p>
+      <canvas id="chart" role="img"></canvas>
+    </section>
+  </main>
+
+  <div class="notice" role="status">
+    <div id="notice" hidden>
+      <span id="message"></span>
+      <button id="undo" type="button">Undo</button>
+    </div>
+  </div>
+
+  <template id="task">
+    <li>
+      <button class="handle" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>
+      </button>
+      <button class="check" type="button" role="checkbox">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 12.500 3.500 3.500L17 9"/></svg>
+      </button>
+      <div class="text" contenteditable="plaintext-only" role="textbox" spellcheck="false" enterkeyhint="done"></div>
+      <span class="spent"></span>
+      <div class="actions">
+        <button class="focus-on" type="button" title="Focus on this">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 12h.01"/></svg>
+          <span>Focus on this</span>
+        </button>
+        <button class="delete" type="button" title="Delete">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+          <span>Delete</span>
+        </button>
+      </div>
+    </li>
+  </template>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

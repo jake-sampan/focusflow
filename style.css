@@ -1,0 +1,345 @@
+@font-face {
+  font-family: Gabarito;
+  src: url(gabarito.woff2) format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --raised: #ffffff;
+  --sunken: #f2f2f3;
+  --ink: #1b1514;
+  --muted: #67605f;
+  --bar: #8d8786;
+  --focus: #cf3a20;
+  --break: #0b6e69;
+  --stage: var(--focus);
+  --lift: 0 14px 36px -10px rgb(0 0 0 / .32);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --glide: cubic-bezier(.32, .72, 0, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141212;
+  --raised: #262222;
+  --sunken: #242020;
+  --ink: #f4f0ef;
+  --muted: #a69e9c;
+  --bar: #7d7573;
+  --focus: #bf3319;
+  --break: #0a625d;
+  --lift: 0 16px 36px -8px rgb(0 0 0 / .8);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { overflow-x: clip; }
+
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1.0625rem/1.4 Gabarito, system-ui, sans-serif;
+}
+body.on-break { --stage: var(--break); }
+
+h1, h2, p, ul { margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.muted { color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Stage: the only coloured surface, so the timer always reads first */
+
+.stage {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 24px);
+  min-height: 36rem;
+  margin: 12px 0 12px 12px;
+  padding: clamp(1rem, 2.500vw, 1.75rem);
+  border-radius: 32px;
+  background: var(--stage);
+  color: #fff;
+  transition: background-color .6s;
+  view-transition-name: stage;
+}
+.stage header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 44px; }
+.brand { font-size: 1.375rem; font-weight: 700; letter-spacing: -.01em; }
+
+.modes { display: flex; gap: .125rem; margin-right: -.625rem; }
+.modes button { position: relative; min-height: 44px; padding: 0 .75rem; font-weight: 500; white-space: nowrap; }
+.modes button::after {
+  content: "";
+  position: absolute;
+  inset: auto .75rem 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform .3s var(--ease);
+}
+.modes [aria-pressed="true"]::after { transform: none; }
+.view { min-height: 44px; padding: 0 1.125rem; border-radius: 22px; background: rgb(0 0 0 / .18); font-weight: 500; }
+
+.face {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.75rem, 2.500vh, 1.75rem);
+  min-height: 0;
+}
+
+.now { display: flex; align-items: center; gap: .875rem; max-width: min(100%, 34rem); view-transition-name: now; }
+h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  padding-right: .06em;
+  font-size: clamp(1.625rem, 2.600vw, 2.375rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Dial */
+
+.dial {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 35rem, 100dvh - 24rem);
+  min-width: 16rem;
+  aspect-ratio: 1;
+  view-transition-name: dial;
+}
+.ring { border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ring:active { cursor: grabbing; }
+.ring svg { width: 100%; overflow: visible; }
+.dial:has(:focus-visible) .ring { outline: 3px solid #fff; }
+
+#scale { stroke: rgb(255 255 255 / .55); transition: opacity .4s; }
+#scale text { fill: #fff; stroke: none; font-size: 17px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+.track, .arc { stroke-width: 36; }
+.track { stroke: rgb(0 0 0 / .17); }
+.arc { stroke: #fff; stroke-dasharray: 60; transform: rotate(-90deg); transform-origin: center; }
+.knob { transform-origin: 200px 200px; }
+.knob circle { fill: #1b1514; stroke: none; }
+.knob path { stroke: #fff; stroke-width: 3; transition: opacity .3s; }
+
+/* Let go of the knob and it clicks into the nearest minute */
+.arc { transition: stroke-dashoffset .4s var(--ease); }
+.knob { transition: transform .4s var(--ease); }
+.winding .arc, .winding .knob { transition: none; }
+.running .arc, .running .knob { transition-duration: .25s; transition-timing-function: linear; }
+.running .ring { pointer-events: none; }
+.running .knob path { opacity: 0; }
+.running #scale { opacity: .5; }
+
+/* Sits beside the ring, not inside it, so a swipe on the middle still scrolls the page */
+.readout {
+  position: absolute;
+  inset: 22%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border-radius: 50%;
+  font-size: max(.9375rem, 3.800cqi);
+}
+.clock { font-size: 19cqi; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* Keeps room for the paused options, so the dial stays put when they appear */
+.controls { display: grid; justify-items: center; align-content: start; gap: .25rem; min-height: 108px; view-transition-name: controls; }
+.start {
+  min-width: 11rem;
+  min-height: 60px;
+  padding: 0 2rem;
+  border-radius: 30px;
+  background: #fff;
+  color: #1b1514;
+  font-size: 1.375rem;
+  font-weight: 600;
+  transition: transform .16s var(--ease);
+}
+.paused { display: flex; min-height: 44px; }
+.quiet { min-height: 44px; padding: 0 .875rem; font-weight: 500; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .45); text-underline-offset: 4px; }
+.start:active, .add button:active, .icon-button:active, .view:active { transform: scale(.96); }
+
+/* Full view: the same panel, grown to cover everything but the task in hand */
+
+html:has(.immersive) { overflow: hidden; }
+.immersive .controls { min-height: 0; }
+/* Out of the way of the input at the bottom */
+.immersive .notice { inset: max(1.25rem, env(safe-area-inset-top)) 1rem auto; }
+.immersive .stage { position: fixed; z-index: 10; inset: 0; height: auto; margin: 0; border-radius: 0; overflow: auto; }
+.immersive main { visibility: hidden; }
+.add.park { display: none; }
+.immersive .park { display: flex; width: min(100%, 30rem); margin: .5rem auto 0; }
+
+/* Drop target */
+
+.drop-hint {
+  position: absolute;
+  inset: 12px;
+  padding-top: 22%;
+  text-align: center;
+  border: 3px dashed rgb(255 255 255 / .8);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--stage) 88%, black);
+  font-size: 1.75rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.sorting .drop-hint { opacity: .92; }
+.sorting .drop-hint.over { opacity: 1; background: color-mix(in srgb, var(--stage) 68%, black); border: 6px solid #fff; }
+
+/* Plan */
+
+main { width: min(100%, 39rem); margin-inline: auto; padding: 2rem clamp(1.25rem, 3vw, 2.500rem) 4rem; }
+main header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.day { font-size: clamp(2.250rem, 4vw, 3rem); font-weight: 700; line-height: 1.05; letter-spacing: -.025em; }
+.icon-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; color: var(--muted); }
+.icon-button svg { width: 1.375rem; }
+[data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
+
+.add { display: flex; margin-block: 1.500rem .750rem; padding: 5px; border-radius: 28px; background: var(--sunken); }
+.add:focus-within { outline: 2px solid currentColor; }
+.add input { flex: 1; min-width: 0; min-height: 46px; padding: 0 1.125rem; border: 0; background: none; outline: none; }
+.add input::placeholder { color: var(--muted); opacity: 1; }
+.add button { flex: none; min-height: 46px; padding: 0 1.250rem; border-radius: 23px; background: var(--ink); color: var(--page); font-weight: 600; transition: transform .16s var(--ease); }
+.park { background: rgb(0 0 0 / .18); }
+.park input::placeholder { color: #fff; }
+.park button { background: none; color: #fff; }
+
+#list { list-style: none; position: relative; margin-inline: -.625rem; }
+li { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; padding: .25rem; border-radius: 18px; background: var(--page); }
+li.enter { animation: enter .3s var(--ease); }
+li.dragging { z-index: 5; background: var(--raised); box-shadow: var(--lift); }
+@keyframes enter { from { opacity: 0; transform: translateY(-10px); } }
+
+.handle { display: grid; place-items: center; flex: none; width: 30px; height: 44px; border-radius: 10px; color: var(--muted); cursor: grab; touch-action: none; }
+.handle svg { width: 1.125rem; stroke-width: 2.600; }
+.dragging .handle { cursor: grabbing; }
+
+/* The visible circle is 26px; the button around it stays 44px */
+.check { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; }
+.check svg {
+  width: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px currentColor;
+  stroke-width: 3;
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  transition: background-color .15s, stroke-dashoffset .25s var(--ease);
+}
+li .check svg { color: var(--muted); }
+[aria-checked="true"] svg { background: var(--break); box-shadow: none; stroke: #fff; stroke-dashoffset: 0; }
+.now .check { margin: -6px; }
+.now .check svg { width: 32px; }
+
+.text { flex: 1; min-width: 0; padding: .625rem .375rem; border-radius: 10px; overflow-wrap: anywhere; cursor: text; outline: none; text-decoration: line-through transparent; transition: color .2s, text-decoration-color .2s; }
+.text:focus { background: var(--sunken); }
+.current .text { font-weight: 600; }
+.done .text { color: var(--muted); text-decoration-color: currentColor; }
+.spent { padding: .625rem .5rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.actions { display: flex; }
+.actions button { display: flex; align-items: center; justify-content: center; gap: .375rem; min-width: 44px; height: 44px; border-radius: 12px; color: var(--muted); }
+.actions svg { width: 1.250rem; stroke-width: 2.200; }
+.current .focus-on { display: none; }
+
+.clear { min-height: 44px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--bar); }
+
+.week { margin-top: 3rem; }
+.week h2 { font-size: 1.625rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+canvas { display: block; width: 100%; height: 168px; margin-top: 1rem; }
+
+/* Notice */
+
+.notice { position: fixed; z-index: 20; inset: auto 1rem max(1rem, env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
+.notice > div { display: flex; align-items: center; min-height: 52px; padding: .25rem 1.375rem; border-radius: 26px; background: #1b1514; color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / .14), var(--lift); pointer-events: auto; animation: rise .35s var(--ease); }
+.notice > div { max-width: 100%; }
+.notice span { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; word-break: break-all; }
+.notice button { min-height: 44px; margin: 0 -.625rem 0 .5rem; padding: 0 .625rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+/* With a mouse, row actions appear on hover. On touch, tapping a task opens them underneath it. */
+
+@media (hover: hover) and (pointer: fine) {
+  /* The time spent gives up its spot to the actions, so nothing shifts */
+  .spent { min-width: 92px; text-align: right; transition: opacity .15s; }
+  .actions { position: absolute; top: .25rem; right: .25rem; opacity: 0; transition: opacity .15s; }
+  li:hover .actions, li:focus-within .actions { opacity: 1; }
+  li:hover .spent, li:focus-within .spent { opacity: 0; }
+  .sorting .actions { visibility: hidden; }
+  .actions span { display: none; }
+  .actions button:hover, .handle:hover, .icon-button:hover, .clear:hover { color: var(--ink); }
+  .actions button:hover, .icon-button:hover { background: var(--sunken); }
+  .start:hover { transform: scale(1.03); }
+  .start:active { transform: scale(.97); }
+  .check:hover svg { stroke-dashoffset: 0; }
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .actions { display: none; flex-basis: 100%; gap: .5rem; padding: .25rem 0 .375rem 74px; }
+  li:focus-within .actions { display: flex; }
+  .actions button { padding: 0 .875rem; background: var(--sunken); color: var(--ink); }
+}
+
+/* Phones and portrait tablets: timer on top, plan below */
+
+@media (max-width: 899px) {
+  body { display: block; }
+  .stage { position: relative; top: 0; height: auto; min-height: 0; margin: 8px; padding-bottom: 1.5rem; border-radius: 28px; }
+  .face { padding-top: .75rem; }
+  .controls { min-height: 0; }
+  .dial { width: min(100%, 30rem, 100svh - 17rem); }
+  .drop-hint { inset: 8px; }
+  main { padding-top: 1.75rem; }
+}
+@media (max-width: 479px) {
+  .stage header { justify-content: center; }
+  .stage:not(.running) .brand { display: none; }
+  .stage.running header { justify-content: space-between; }
+  .modes { margin: 0; }
+}
+
+/* Phones on their side: dial left, everything else right */
+
+@media (max-height: 540px) and (min-width: 560px) {
+  body { display: block; }
+  .stage { position: relative; top: 0; height: auto; min-height: calc(100dvh - 16px); margin: 8px; padding: .75rem 1.25rem; }
+  .face { display: grid; grid-template: "dial now" 1fr "dial controls" 1fr / auto minmax(0, 1fr); gap: 1rem 2rem; padding: 0; }
+  .dial { grid-area: dial; width: calc(100dvh - 6rem); }
+  .now { grid-area: now; align-self: end; }
+  .controls { grid-area: controls; align-self: start; justify-items: start; }
+  .immersive .park { position: absolute; right: 1.25rem; bottom: .75rem; width: 45%; margin: 0; }
+}
+
+/* The panel growing and shrinking */
+
+::view-transition-group(*) { animation-duration: .5s; animation-timing-function: var(--glide); }
+::view-transition-old(stage), ::view-transition-new(stage) { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
