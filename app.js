@@ -570,7 +570,7 @@ function drawChart() {
   week.forEach(({ date, minutes }, i) => {
     const centre = slot * (i + 0.5);
     const isToday = i === 6;
-    ctx.font = `${isToday ? 600 : 400} 14px Gabarito, system-ui, sans-serif`;
+    ctx.font = `${isToday ? 600 : 400} 14px Outfit, system-ui, sans-serif`;
     if (minutes) {
       const barHeight = (minutes / max) * (base - top) * growth;
       ctx.fillStyle = color(isToday ? '--focus' : '--bar');

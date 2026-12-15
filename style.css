@@ -1,6 +1,6 @@
 @font-face {
-  font-family: Gabarito;
-  src: url(gabarito.woff2) format("woff2");
+  font-family: Outfit;
+  src: url(outfit.woff2) format("woff2");
   font-weight: 400 900;
   font-display: swap;
 }
@@ -45,7 +45,7 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
-  font: 400 1.0625rem/1.4 Gabarito, system-ui, sans-serif;
+  font: 400 1.0625rem/1.4 Outfit, system-ui, sans-serif;
 }
 body.on-break { --stage: var(--break); }
 
@@ -161,7 +161,7 @@ h1 {
   border-radius: 50%;
   font-size: max(.9375rem, 3.800cqi);
 }
-.clock { font-size: 19cqi; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.clock { font-size: 19cqi; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* Keeps room for the paused options, so the dial stays put when they appear */
 .controls { display: grid; justify-items: center; align-content: start; gap: .25rem; min-height: 108px; view-transition-name: controls; }
